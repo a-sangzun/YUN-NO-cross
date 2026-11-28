@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Graph</title>
+
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+        }
+
+        input {
+            padding: 12px;
+            width: 60%;
+            font-size: 17px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #3478f6;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #graph {
+            width: 100%;
+            height: 450px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>Math Graph</h1>
+    <p>수식을 입력하면 그래프가 나타납니다.</p>
+
+    <input id="equation" type="text" value="x^2"
+           placeholder="예: x^2">
+    <button onclick="drawGraph()">그래프 생성</button>
+
+    <div id="graph"></div>
+</div>
+
+<script>
+function drawGraph() {
+    const equation = document.getElementById("equation").value
+        .replace(/^y\s*=\s*/, "");
+
+    const xValues = [];
+    const yValues = [];
+
+    try {
+        const compiled = math.compile(equation);
+
+        for (let x = -10; x <= 10; x += 0.1) {
+            xValues.push(x);
+            const y = compiled.evaluate({x: x});
+            yValues.push(
+                typeof y === "number" && Number.isFinite(y) ? y : null
+            );
+        }
+
+        Plotly.newPlot("graph", [{
+            x: xValues,
+            y: yValues,
+            type: "scatter",
+            mode: "lines",
+            name: equation
+        }], {
+            title: "Function Graph",
+            xaxis: {title: "X"},
+            yaxis: {title: "Y"},
+            paper_bgcolor: "white",
+            plot_bgcolor: "white"
+        }, {responsive: true});
+
+    } catch (error) {
+        alert("수식이 올바르지 않습니다.");
+    }
+}
+
+drawGraph();
+</script>
+
+</body>
+</html>
