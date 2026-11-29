@@ -1,0 +1,617 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Graph - 2D & 3D 계산기</title>
+
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/13.2.0/math.min.js"></script>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6fb;
+    text-align: center;
+    padding: 30px;
+    margin: 0;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+}
+
+.nav {
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.nav button {
+    margin: 0 8px;
+}
+
+.nav button.active {
+    background: #1e40af;
+}
+
+input {
+    padding: 12px;
+    width: 55%;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+button {
+    padding: 12px 20px;
+    background: #3478f6;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2563eb;
+}
+
+.input-group {
+    margin-bottom: 15px;
+}
+
+.presets {
+    margin-bottom: 20px;
+}
+
+.preset-btn {
+    background: #eef2ff;
+    color: #3478f6;
+    padding: 7px 12px;
+    font-size: 13px;
+    margin: 3px;
+}
+
+.calc-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+}
+
+.calc-box h3 {
+    color: #1e293b;
+}
+
+.coord-inputs {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.coord-inputs input {
+    width: 90px;
+}
+
+.calc-btn {
+    background: #0f172a;
+}
+
+.result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    text-align: left;
+}
+
+.result-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.result-label {
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+.result-value {
+    font-size: 18px;
+    font-weight: bold;
+    color: #0f172a;
+}
+
+.result-sub {
+    font-size: 12px;
+    color: #3478f6;
+    margin-top: 5px;
+    word-break: break-all;
+}
+
+.tip-text {
+    font-size: 12px;
+    color: #64748b;
+}
+
+.graph {
+    width: 100%;
+    height: 520px;
+}
+
+.hidden {
+    display: none;
+}
+
+@media(max-width:600px) {
+    body { padding: 10px; }
+    .container { padding: 15px; }
+    input { width: 90%; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <nav class="nav">
+        <button id="btn2D" class="active" onclick="switchMode('2d')">
+            2D 그래프
+        </button>
+        <button id="btn3D" onclick="switchMode('3d')">
+            3D 입체 그래프
+        </button>
+    </nav>
+
+    <!-- 2D 화면 -->
+    <section id="section2D">
+
+        <h1>2D Function Graph</h1>
+        <p>수식 y = f(x)를 입력하여 그래프를 생성하고 특정 지점의 기울기를 계산합니다.</p>
+
+        <div class="input-group">
+            <input id="equation2d" type="text" value="x^2"
+                   placeholder="예: x^2, sin(x), 2*x+3">
+            <button onclick="draw2DGraph()">그래프 생성</button>
+        </div>
+
+        <div class="presets">
+            <button class="preset-btn" onclick="setPreset2D('x^2')">이차함수</button>
+            <button class="preset-btn" onclick="setPreset2D('x^3')">삼차함수</button>
+            <button class="preset-btn" onclick="setPreset2D('sin(x)')">사인함수</button>
+            <button class="preset-btn" onclick="setPreset2D('cos(x)')">코사인함수</button>
+            <button class="preset-btn" onclick="setPreset2D('2*x+3')">일차함수</button>
+        </div>
+
+        <div class="calc-box">
+            <h3>특정 점의 기울기 계산기</h3>
+
+            <div class="coord-inputs">
+                <label>x₀ =</label>
+                <input id="pointX2D" type="number" step="any" value="1">
+                <button class="calc-btn" onclick="calculateSlope()">
+                    기울기 계산
+                </button>
+            </div>
+
+            <div class="result-grid">
+                <div class="result-card">
+                    <div class="result-label">함숫값 f(x₀)</div>
+                    <div class="result-value" id="res2d-y">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">기울기 f'(x₀)</div>
+                    <div class="result-value" id="res2d-slope">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">미분한 수식</div>
+                    <div class="result-sub" id="res2d-derivative">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">접선의 방정식</div>
+                    <div class="result-sub" id="res2d-tangent">-</div>
+                </div>
+            </div>
+
+            <p class="tip-text">
+                그래프를 클릭해도 해당 지점의 x좌표를 선택할 수 있습니다.
+            </p>
+        </div>
+
+        <div id="graph2d" class="graph"></div>
+    </section>
+
+
+    <!-- 3D 화면 -->
+    <section id="section3D" class="hidden">
+
+        <h1>3D Surface Graph</h1>
+        <p>수식 z = f(x,y)를 입력하여 3D 곡면과 편미분을 계산합니다.</p>
+
+        <div class="input-group">
+            <input id="equation3d" type="text"
+                   value="sin(x) * cos(y)"
+                   placeholder="예: sin(x)*cos(y), x^2-y^2">
+            <button onclick="draw3DGraph()">3D 그래프 생성</button>
+        </div>
+
+        <div class="presets">
+            <button class="preset-btn" onclick="setPreset3D('sin(x)*cos(y)')">물결</button>
+            <button class="preset-btn" onclick="setPreset3D('x^2-y^2')">안장면</button>
+            <button class="preset-btn" onclick="setPreset3D('sin(sqrt(x^2+y^2))')">동심원 파동</button>
+            <button class="preset-btn" onclick="setPreset3D('exp(-(x^2+y^2)/20)*5')">가우시안 봉우리</button>
+        </div>
+
+        <div class="calc-box">
+            <h3>특정 점의 함숫값 및 기울기 계산기</h3>
+
+            <div class="coord-inputs">
+                <label>x₀ =</label>
+                <input id="pointX3D" type="number" step="any" value="1">
+
+                <label>y₀ =</label>
+                <input id="pointY3D" type="number" step="any" value="1">
+
+                <button class="calc-btn" onclick="draw3DGraph()">
+                    계산하기
+                </button>
+            </div>
+
+            <div class="result-grid">
+                <div class="result-card">
+                    <div class="result-label">함숫값 z₀</div>
+                    <div class="result-value" id="res-z">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">x축 방향 기울기</div>
+                    <div class="result-value" id="res-fx">-</div>
+                    <div class="result-sub" id="res-fx-expr">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">y축 방향 기울기</div>
+                    <div class="result-value" id="res-fy">-</div>
+                    <div class="result-sub" id="res-fy-expr">-</div>
+                </div>
+
+                <div class="result-card">
+                    <div class="result-label">최대 경사 크기</div>
+                    <div class="result-value" id="res-grad">-</div>
+                    <div class="result-sub" id="res-grad-vec">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="graph3d" class="graph"></div>
+    </section>
+
+</div>
+
+
+<script>
+
+// 화면 전환
+function switchMode(mode) {
+
+    const is2D = mode === "2d";
+
+    document.getElementById("section2D").classList.toggle("hidden", !is2D);
+    document.getElementById("section3D").classList.toggle("hidden", is2D);
+
+    document.getElementById("btn2D").classList.toggle("active", is2D);
+    document.getElementById("btn3D").classList.toggle("active", !is2D);
+
+    if (is2D) {
+        draw2DGraph();
+    } else {
+        draw3DGraph();
+    }
+}
+
+
+// 숫자 출력
+function formatNum(val) {
+    if (typeof val !== "number" || !Number.isFinite(val)) {
+        return "계산 불가";
+    }
+    return Number(val.toFixed(4)).toString();
+}
+
+
+// 2D 프리셋
+function setPreset2D(expr) {
+    document.getElementById("equation2d").value = expr;
+    draw2DGraph();
+}
+
+
+// 2D 그래프 생성
+function draw2DGraph() {
+
+    const equation = document.getElementById("equation2d")
+        .value.trim().replace(/^y\s*=\s*/i, "");
+
+    if (!equation) return;
+
+    try {
+
+        const compiled = math.compile(equation);
+        const xValues = [];
+        const yValues = [];
+
+        for (let x = -10; x <= 10; x += 0.1) {
+            xValues.push(x);
+
+            const y = compiled.evaluate({x:x});
+            yValues.push(
+                typeof y === "number" && Number.isFinite(y) ? y : null
+            );
+        }
+
+        const traces = [{
+            x: xValues,
+            y: yValues,
+            type: "scatter",
+            mode: "lines",
+            name: "함수 그래프",
+            line: {color:"#3478f6", width:3}
+        }];
+
+        Plotly.react("graph2d", traces, {
+            title: "y = " + equation,
+            xaxis: {title:"X"},
+            yaxis: {title:"Y"},
+            margin: {t:50,r:20,b:50,l:50}
+        }, {responsive:true});
+
+    } catch(error) {
+        alert("올바른 수식을 입력해 주세요.");
+    }
+}
+
+
+// 2D 기울기 계산
+function calculateSlope() {
+
+    const equation = document.getElementById("equation2d")
+        .value.trim().replace(/^y\s*=\s*/i, "");
+
+    const x0 = Number(document.getElementById("pointX2D").value);
+
+    if (!equation || !Number.isFinite(x0)) {
+        alert("수식과 x좌표를 확인해 주세요.");
+        return;
+    }
+
+    try {
+
+        const compiled = math.compile(equation);
+        const derivative = math.derivative(equation, "x");
+
+        const y0 = compiled.evaluate({x:x0});
+        const slope = derivative.evaluate({x:x0});
+
+        if (!Number.isFinite(y0) || !Number.isFinite(slope)) {
+            throw new Error("계산 불가");
+        }
+
+        const intercept = y0 - slope * x0;
+
+        document.getElementById("res2d-y").textContent = formatNum(y0);
+        document.getElementById("res2d-slope").textContent = formatNum(slope);
+        document.getElementById("res2d-derivative").textContent =
+            "f'(x) = " + derivative.toString();
+
+        document.getElementById("res2d-tangent").textContent =
+            "y = " + formatNum(slope) + "(x - " +
+            formatNum(x0) + ") + " + formatNum(y0);
+
+        // 접선 그래프 표시
+        const tangentX = [];
+        const tangentY = [];
+
+        for (let x = x0 - 5; x <= x0 + 5; x += 0.1) {
+            tangentX.push(x);
+            tangentY.push(y0 + slope * (x - x0));
+        }
+
+        const originalX = [];
+        const originalY = [];
+
+        for (let x = -10; x <= 10; x += 0.1) {
+            originalX.push(x);
+            const y = compiled.evaluate({x:x});
+            originalY.push(Number.isFinite(y) ? y : null);
+        }
+
+        Plotly.react("graph2d", [
+            {
+                x: originalX,
+                y: originalY,
+                type: "scatter",
+                mode: "lines",
+                name: "함수 그래프",
+                line: {color:"#3478f6", width:3}
+            },
+            {
+                x: tangentX,
+                y: tangentY,
+                type: "scatter",
+                mode: "lines",
+                name: "접선",
+                line: {color:"#ef4444", dash:"dash", width:2}
+            },
+            {
+                x: [x0],
+                y: [y0],
+                type: "scatter",
+                mode: "markers",
+                name: "선택한 점",
+                marker: {color:"#ef4444", size:10}
+            }
+        ], {
+            title: "y = " + equation + " (접선 표시)",
+            xaxis: {title:"X"},
+            yaxis: {title:"Y"},
+            margin: {t:50,r:20,b:50,l:50}
+        }, {responsive:true});
+
+    } catch(error) {
+        alert("기울기를 계산할 수 없습니다. 수식을 확인해 주세요.");
+    }
+}
+
+
+// 3D 프리셋
+function setPreset3D(expr) {
+    document.getElementById("equation3d").value = expr;
+    draw3DGraph();
+}
+
+
+// 3D 그래프 생성 및 편미분
+function draw3DGraph() {
+
+    const input = document.getElementById("equation3d");
+    const equation = input.value.trim().replace(/^z\s*=\s*/i, "");
+
+    const x0 = Number(document.getElementById("pointX3D").value);
+    const y0 = Number(document.getElementById("pointY3D").value);
+
+    if (!equation || !Number.isFinite(x0) || !Number.isFinite(y0)) {
+        alert("수식과 좌표를 확인해 주세요.");
+        return;
+    }
+
+    try {
+
+        const compiled = math.compile(equation);
+
+        const range = Math.max(10, Math.ceil(Math.max(Math.abs(x0),Math.abs(y0))+2));
+        const steps = 40;
+        const axis = [];
+        const zMatrix = [];
+
+        for (let i=0; i<=steps; i++) {
+            axis.push(-range + i * (2*range/steps));
+        }
+
+        for (let y of axis) {
+            const row = [];
+
+            for (let x of axis) {
+                const z = compiled.evaluate({x:x,y:y});
+                row.push(Number.isFinite(z) ? z : null);
+            }
+
+            zMatrix.push(row);
+        }
+
+        const z0 = compiled.evaluate({x:x0,y:y0});
+
+        const dx = math.derivative(equation,"x");
+        const dy = math.derivative(equation,"y");
+
+        const fx = dx.evaluate({x:x0,y:y0});
+        const fy = dy.evaluate({x:x0,y:y0});
+
+        const grad = Math.hypot(fx,fy);
+
+        document.getElementById("res-z").textContent = formatNum(z0);
+        document.getElementById("res-fx").textContent = formatNum(fx);
+        document.getElementById("res-fy").textContent = formatNum(fy);
+        document.getElementById("res-grad").textContent = formatNum(grad);
+
+        document.getElementById("res-fx-expr").textContent =
+            "∂z/∂x = " + dx.toString();
+
+        document.getElementById("res-fy-expr").textContent =
+            "∂z/∂y = " + dy.toString();
+
+        document.getElementById("res-grad-vec").textContent =
+            "∇f = (" + formatNum(fx) + ", " + formatNum(fy) + ")";
+
+        const traces = [{
+            x:axis,
+            y:axis,
+            z:zMatrix,
+            type:"surface",
+            colorscale:"Viridis",
+            name:"곡면"
+        }];
+
+        if (Number.isFinite(z0)) {
+            traces.push({
+                x:[x0],
+                y:[y0],
+                z:[z0],
+                type:"scatter3d",
+                mode:"markers+text",
+                marker:{size:7,color:"#ef4444"},
+                text:["선택한 점"],
+                textposition:"top center",
+                name:"선택한 점"
+            });
+        }
+
+        Plotly.react("graph3d",traces,{
+            title:"z = " + equation,
+            scene:{
+                xaxis:{title:"X"},
+                yaxis:{title:"Y"},
+                zaxis:{title:"Z"}
+            },
+            margin:{t:50,r:20,b:20,l:20}
+        },{responsive:true});
+
+    } catch(error) {
+        alert("수식이 올바르지 않습니다. x와 y를 사용해 주세요.");
+    }
+}
+
+
+// 엔터키 실행
+document.getElementById("equation2d").addEventListener("keydown",e=>{
+    if(e.key==="Enter") draw2DGraph();
+});
+
+document.getElementById("equation3d").addEventListener("keydown",e=>{
+    if(e.key==="Enter") draw3DGraph();
+});
+
+document.getElementById("pointX2D").addEventListener("keydown",e=>{
+    if(e.key==="Enter") calculateSlope();
+});
+
+["pointX3D","pointY3D"].forEach(id=>{
+    document.getElementById(id).addEventListener("keydown",e=>{
+        if(e.key==="Enter") draw3DGraph();
+    });
+});
+
+
+// 처음 실행
+draw2DGraph();
+draw3DGraph();
+
+</script>
+
+</body>
+</html>
